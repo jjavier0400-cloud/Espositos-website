@@ -1,11 +1,28 @@
 ---
 // Home page hero: big "ICE" lettering with a soft glint, over a mood photo with gentle parallax.
 import { business, moodImages } from "../data/site";
+import { ordering } from "../data/ordering";
 import Photo from "./Photo.astro";
 import OpenStatus from "./OpenStatus.astro";
 import FallingIce from "./FallingIce.astro";
+
+// "Order Online" and the short-screen spacing show only in the local demo (`npm run dev`)
+const showOrdering = import.meta.env.DEV && ordering.localDemo;
 ---
-<section class="on-dark relative isolate overflow-hidden bg-ink text-white">
+{showOrdering && (
+  <style is:inline>
+    /* Short phone screens only: less space, so Call and Order Online sit above the bottom bar */
+    @media (max-width: 639px) and (max-height: 780px) {
+      .hero-ordering > .wrap { padding-top: 1rem; }
+      .hero-ordering h1 { margin-top: 0.75rem; }
+      .hero-ordering .ice-word { font-size: 5.5rem; }
+      .hero-ordering h1 + div { margin-top: 1rem; }
+      .hero-ordering h1 + div p + p { margin-top: 0.25rem; font-size: 1rem; line-height: 1.45; }
+      .hero-ordering h1 + div + div { margin-top: 1rem; }
+    }
+  </style>
+)}
+<section class:list={["on-dark relative isolate overflow-hidden bg-ink text-white", showOrdering && "hero-ordering"]}>
   <div class="parallax absolute inset-0 -z-20">
     <Photo name={moodImages.hero} alt="" widths={[640, 960, 1344]} sizes="100vw" loading="eager" fetchpriority="high" class="h-full w-full object-cover" />
   </div>
@@ -30,6 +47,7 @@ import FallingIce from "./FallingIce.astro";
 
     <div class="hero-in mt-8 flex flex-col gap-3 sm:flex-row" style="--i:4">
       <a href={`tel:${business.phone.tel}`} class="btn btn-primary text-lg">Call {business.phone.display}</a>
+      {showOrdering && <a href="/order/" class="btn btn-light text-lg">Order Online</a>}
       <a href="/contact-us/#quote" class="btn btn-outline-light text-lg">Request a quote</a>
     </div>
     <p class="hero-in mt-6 inline-block rounded-full bg-white/15 px-3 py-1 text-sm font-semibold" style="--i:5">{business.spanishBadge}</p>

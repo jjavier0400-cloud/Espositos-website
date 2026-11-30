@@ -1,0 +1,174 @@
+---
+// LOCAL DEMO order page. astro.config.mjs adds it at /order/ only during `npm run dev`.
+// Nothing here is sent or saved: there is no <form>, request, cookie or browser storage.
+import Base from "../layouts/Base.astro";
+import { ordering as s } from "../data/ordering";
+import { business } from "../data/site";
+const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const fields = [
+  { id: "name", label: "Name", type: "text" },
+  { id: "phone", label: "Phone", type: "tel" },
+  { id: "email", label: "Email", type: "email" },
+] as const;
+---
+<Base title="DEMO: Order Online" description="Local demo. No order is placed and no payment is taken.">
+  <p class="od-banner" role="note"><strong>DEMO</strong> - no order is placed and no payment is taken</p>
+
+  <div class="wrap od" id="od">
+    <details class="od-demo">
+      <summary>Demo clock: <span data-clock></span></summary>
+      <p>This control is not part of the real site. Use it to change the time.</p>
+      <p data-rule aria-live="polite"></p>
+      <div class="od-clock">
+        <label for="od-now">Change date and time (New Jersey)</label>
+        <input id="od-now" type="datetime-local" autocomplete="off" />
+      </div>
+      <div class="od-presets">
+        <button type="button" data-preset="before">At cutoff</button>
+        <button type="button" data-preset="after">1 min after cutoff</button>
+        <button type="button" data-preset="closed">1 min after closing</button>
+        <button type="button" data-preset="real">Use real time</button>
+      </div>
+      <p class="od-small">The open/closed label in the site header still uses the real time.</p>
+    </details>
+
+    <noscript><p>This demo needs JavaScript.</p></noscript>
+    <p class="od-progress" data-progress></p>
+    <div class="od-errors" data-errors role="alert" tabindex="-1" hidden></div>
+
+    <section data-step="products">
+      <h1 tabindex="-1">Order ice for pickup</h1>
+      <p>Pickup only. We don't deliver online orders.</p>
+      <h2>Cubed ice</h2>
+      {s.regular.map((p) => (
+        <div class="od-item">
+          <label for={`od-${p.id}`}>{p.name}<span>{money(p.cents)} each</span></label>
+          <input id={`od-${p.id}`} data-product={p.id} type="number" inputmode="numeric" min="0" step="1" value="0" autocomplete="off" />
+        </div>
+      ))}
+      <h2>Dry ice</h2>
+      <p>{s.dryIce.minLb} lb minimum and {s.dryIce.maxLb} lb maximum per order, pellets and blocks combined. Whole pounds only.</p>
+      {!s.dryIce.coolerAllowed && <p class="od-note"><strong>Dry ice is inside-store pickup only.</strong> If your order includes dry ice, you'll pick up the whole order inside the store.</p>}
+      {s.dryIce.forms.map((f) => (
+        <div class="od-item">
+          <label for={`od-${f.id}`}>{f.name}<span>{money(f.centsPerLb)} per lb</span></label>
+          <div class="od-lb"><input id={`od-${f.id}`} data-product={f.id} type="number" inputmode="numeric" min="0" step="1" value="0" autocomplete="off" /><span>lb</span></div>
+        </div>
+      ))}
+      <p class="od-total" aria-live="polite">Total: <strong data-total>$0.00</strong> <span data-weight></span></p>
+    </section>
+
+    <section data-step="pickup" hidden>
+      <h1 tabindex="-1">Choose your pickup</h1>
+      <p class="od-note" data-pickup-why></p>
+      <div class="od-field"><label for="od-date">Pickup date and place</label><select id="od-date" autocomplete="off"></select></div>
+      <div class="od-field"><label for="od-time">Pickup time</label><select id="od-time" autocomplete="off"></select></div>
+      <p class="od-small" data-sample><strong>Sample settings:</strong> the owner hasn't set the last cooler pickup time, the time between pickups, or how far ahead people can order.</p>
+    </section>
+
+    <section data-step="details" hidden>
+      <h1 tabindex="-1">Your details</h1>
+      <p class="od-note">These details are made up. Please don't enter real customer information.</p>
+      {fields.map((f) => (
+        <div class="od-field">
+          <label for={`od-${f.id}`}>{f.label}</label>
+          <input id={`od-${f.id}`} data-customer={f.id} type={f.type} value={s.sampleCustomer[f.id]} autocomplete="off" aria-describedby={`od-${f.id}-err`} />
+          <p class="od-err" id={`od-${f.id}-err`}></p>
+        </div>
+      ))}
+    </section>
+
+    <section data-step="notice" hidden>
+      <h1 tabindex="-1">Before you pay</h1>
+      <div data-cooler-only>
+        <h2>{s.coolerNotice.title}</h2>
+        {s.coolerNotice.paragraphs.map((p) => <p>{p}</p>)}
+        <label class="od-check"><input type="checkbox" data-accept autocomplete="off" /><span>I have read and accept the {s.coolerNotice.title}.</span></label>
+      </div>
+      <p class="od-note" data-store-only>You're picking up inside the store, so the after-hours cooler notice and checkbox don't apply.</p>
+      <div class="od-warning" data-dry-only>
+        <p class="od-draft">DRAFT - not approved by the owner</p>
+        <h2>{s.dryIceWarning.title}</h2>
+        {s.dryIceWarning.paragraphs.map((p) => <p>{p}</p>)}
+      </div>
+    </section>
+
+    <section data-step="review" hidden>
+      <h1 tabindex="-1">Review your order</h1>
+      <div data-summary></div>
+      <p class="od-note">The next button only pretends to pay. It won't ask for a card or contact Clover.</p>
+    </section>
+
+    <section data-step="done" hidden>
+      <h1 tabindex="-1">Demo complete</h1>
+      <p class="od-note"><strong>No order was placed, no payment was taken and no messages were sent.</strong> The screens below show what would happen after a real, confirmed payment.</p>
+      <h2>Customer confirmation preview</h2>
+      <div data-confirmation></div>
+      <h2>Owner alert preview</h2>
+      <div class="od-alerts">
+        <div><h3>Email (not sent)</h3><pre data-email></pre></div>
+        <div><h3>Text message (not sent)</h3><pre data-text></pre></div>
+      </div>
+      <p data-reminder></p>
+    </section>
+
+    <div class="od-actions">
+      <button type="button" class="btn btn-outline" data-back hidden>Back</button>
+      <button type="button" class="btn btn-primary" data-next>Continue</button>
+    </div>
+    <p class="od-small">Questions? Call <a href={`tel:${business.phone.tel}`}>{business.phone.display}</a>.</p>
+  </div>
+</Base>
+
+<script>
+  import "./demo.ts";
+</script>
+
+<style is:global>
+  /* Uses only the site's existing colors. Red for errors matches the quote form. */
+  .od-banner { position: sticky; top: 60px; z-index: 30; padding: 0.6rem 1rem; background: var(--color-ink); border-bottom: 4px solid var(--color-tan); color: var(--color-white); text-align: center; line-height: 1.3; }
+  .od { max-width: 48rem; padding-block: 1.5rem 3rem; }
+  .od [hidden] { display: none !important; }
+  .od h1 { margin-bottom: 0.75rem; font-size: 2.25rem; font-weight: 700; scroll-margin-top: 4rem; }
+  .od h1:focus, .od-errors:focus { outline: none; }
+  .od h2 { margin: 1.75rem 0 0.5rem; font-size: 1.5rem; font-weight: 700; }
+  .od h3 { margin-bottom: 0.5rem; font-size: 1.15rem; font-weight: 700; }
+  .od section p { margin-bottom: 0.75rem; }
+  .od input:not([type="checkbox"]), .od select { width: 100%; min-height: 48px; padding: 0.6rem 0.75rem; border: 1.5px solid #8a978f; border-radius: 8px; background: var(--color-white); color: var(--color-ink); font-size: 1rem; }
+  .od [aria-invalid="true"] { border-color: #a3261b !important; }
+  .od-demo { margin-bottom: 1.5rem; padding: 0.75rem 1rem; border: 2px dashed var(--color-tan); border-radius: 8px; background: var(--color-frost); }
+  .od-demo summary { min-height: 44px; padding-block: 0.5rem; font-weight: 700; cursor: pointer; }
+  .od-clock { margin-top: 0.5rem; }
+  .od-clock label, .od-field label { display: block; margin-bottom: 0.3rem; font-weight: 600; }
+  .od-presets { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.75rem; }
+  .od-presets button { min-height: 44px; padding: 0.5rem 0.8rem; border: 1.5px solid var(--color-green); border-radius: 8px; background: var(--color-white); color: var(--color-green); font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+  .od-small { color: var(--color-muted); font-size: 0.95rem; }
+  .od-progress { margin-bottom: 0.5rem; color: var(--color-muted); font-weight: 600; }
+  .od-errors { margin-bottom: 1rem; padding: 0.75rem 1rem; border: 2px solid #a3261b; border-radius: 8px; color: #a3261b; font-weight: 600; scroll-margin-top: 4rem; }
+  .od-err { margin: 0.3rem 0 0 !important; color: #a3261b; font-weight: 600; }
+  .od-note { padding: 0.75rem 1rem; border-left: 4px solid var(--color-green); background: var(--color-frost); }
+  .od-item { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; align-items: center; gap: 1rem; padding-block: 0.75rem; border-bottom: 1px solid var(--color-line); }
+  .od-item label { font-weight: 600; line-height: 1.35; }
+  .od-item label span { display: block; color: var(--color-muted); font-weight: 400; }
+  .od-lb { display: flex; align-items: center; gap: 0.5rem; }
+  .od-total { margin-top: 1.25rem; font-size: 1.25rem; }
+  .od-total span { color: var(--color-muted); font-size: 1rem; }
+  .od-field { margin-bottom: 1rem; }
+  .od-check { display: flex; align-items: flex-start; gap: 0.75rem; margin-top: 1rem; padding: 1rem; border: 2px solid var(--color-green); border-radius: 8px; font-weight: 600; cursor: pointer; }
+  .od-check input { flex: none; width: 24px; height: 24px; accent-color: var(--color-green); }
+  .od-warning { margin-top: 1.5rem; padding: 1rem; border: 3px solid var(--color-tan); border-radius: 8px; }
+  .od-warning h2 { margin-top: 0.5rem; }
+  .od-draft { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 4px; background: var(--color-ink); color: var(--color-white); font-size: 0.9rem; font-weight: 700; }
+  .od dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); margin-bottom: 1rem; }
+  .od dt, .od dd { padding-block: 0.5rem; border-bottom: 1px solid var(--color-line); overflow-wrap: anywhere; }
+  .od dt { padding-right: 1rem; font-weight: 600; }
+  .od-alerts { display: grid; gap: 1rem; margin-bottom: 1rem; }
+  .od-alerts > div { min-width: 0; padding: 1rem; border: 1px solid var(--color-line); border-radius: 8px; }
+  .od pre { font-family: inherit; font-size: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .od-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-block: 1.5rem 1rem; }
+  .od-actions .btn { flex: 1 1 8rem; cursor: pointer; }
+  @media (min-width: 768px) {
+    .od-alerts { grid-template-columns: 1fr 1fr; }
+    .od-actions .btn { flex: 0 1 auto; min-width: 12rem; }
+  }
+</style>
